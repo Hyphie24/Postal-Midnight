@@ -392,21 +392,28 @@ function Postal_OpenAll:ProcessNext()
 	end
 end
 
-function Postal_OpenAll:Reset(event)
-	refreshFrame:Hide()
-	updateFrame:Hide()
-	self:UnregisterEvent("UI_ERROR_MESSAGE")
-	button:SetText(L["Open All"])
-	Postal:DisableInbox()
-	InboxFrame_Update()
-	if event == "MAIL_CLOSED" or event == "PLAYER_LEAVING_WORLD" or (event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" and paneType == Enum.PlayerInteractionType.MailInfo) then
-		if Postal.WOWBCClassic then
-			self:UnregisterEvent("MAIL_CLOSED")
-		else
-			self:UnregisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
-		end
-		self:UnregisterEvent("PLAYER_LEAVING_WORLD")
-	end
+function Postal_OpenAll:Reset(event, ...)
+    refreshFrame:Hide()
+    updateFrame:Hide()
+    self:UnregisterEvent("UI_ERROR_MESSAGE")
+    button:SetText(L["Open All"])
+    Postal:DisableInbox()
+
+    if Postal.WOWBCClassic then
+        InboxFrame_Update()
+    else
+        InboxFrame:Update()
+    end
+
+    local paneType = ...
+    if event == "MAIL_CLOSED" or event == "PLAYER_LEAVING_WORLD" or (event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" and paneType == Enum.PlayerInteractionType.MailInfo) then
+        if Postal.WOWBCClassic then
+            self:UnregisterEvent("MAIL_CLOSED")
+        else
+            self:UnregisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_HIDE")
+        end
+        self:UnregisterEvent("PLAYER_LEAVING_WORLD")
+    end
 end
 
 function Postal_OpenAll:UI_ERROR_MESSAGE(event, error_message)

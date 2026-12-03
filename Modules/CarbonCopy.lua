@@ -6,10 +6,15 @@ Postal_CarbonCopy.description = L["Allows you to copy the contents of a mail."]
 -- luacheck: globals InboxFrame OpenMailScrollFrame
 
 function Postal_CarbonCopy:OnEnable()
-	self:Hook("OpenMail_Update", true)
-	if OpenMailScrollFrame:IsVisible() then
-		self:OpenMail_Update()
-	end
+    if Postal.WOWBCClassic then
+        self:Hook("OpenMail_Update", true)
+    else
+        self:Hook(OpenMailFrame, "Update", "OpenMail_Update", true)
+    end
+
+    if OpenMailScrollFrame:IsVisible() then
+        self:OpenMail_Update()
+    end
 end
 
 -- Disabling modules unregisters all events/hook automatically

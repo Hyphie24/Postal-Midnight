@@ -89,30 +89,46 @@ function Postal_DoNotWant:OnEnable()
 		b.returnicon:Show()
 	end
 
-	self:RawHook("InboxFrame_Update", true)
+    if Postal.WOWBCClassic then
+        self:RawHook("InboxFrame_Update", true)
+    else
+        self:RawHook(InboxFrame, "Update", "InboxFrame_Update", true)
+    end
 end
 
 function Postal_DoNotWant:OnDisable()
-	if self:IsHooked("InboxFrame_Update") then
-		self:Unhook("InboxFrame_Update")
-	end
-	for i = 1, 7 do
-		_G["MailItem"..i.."ExpireTime"].returnicon:Hide()
-	end
+    if Postal.WOWBCClassic then
+        if self:IsHooked("InboxFrame_Update") then
+            self:Unhook("InboxFrame_Update")
+        end
+    else
+        if self:IsHooked(InboxFrame, "Update") then
+            self:Unhook(InboxFrame, "Update")
+        end
+    end
+
+    for i = 1, 7 do
+        _G["MailItem"..i.."ExpireTime"].returnicon:Hide()
+    end
 end
 
 function Postal_DoNotWant:InboxFrame_Update()
-	self.hooks["InboxFrame_Update"]()
-	for i = 1, 7 do
-		local index = i + (InboxFrame.pageNum-1)*7
-		local b = _G["MailItem"..i.."ExpireTime"].returnicon
-		if index > GetInboxNumItems() then
-			b:Hide()
-		else
-			local f = InboxItemCanDelete(index)
-			b.texture:SetTexture(f and "Interface\\RaidFrame\\ReadyCheck-NotReady" or "Interface\\ChatFrame\\ChatFrameExpandArrow")
-			b.tooltip = f and DELETE or MAIL_RETURN
-			b:Show()
-		end
-	end
+    if Postal.WOWBCClassic then
+        self.hooks["InboxFrame_Update"]()
+    else
+        self.hooks[InboxFrame]["Update"](InboxFrame)
+    end
+
+    for i = 1, 7 do
+        local index = i + (InboxFrame.pageNum-1)*7
+        local b = _G["MailItem"..i.."ExpireTime"].returnicon
+        if index > GetInboxNumItems() then
+            b:Hide()
+        else
+            local f = InboxItemCanDelete(index)
+            b.texture:SetTexture(f and "Interface\\RaidFrame\\ReadyCheck-NotReady" or "Interface\\ChatFrame\\ChatFrameExpandArrow")
+            b.tooltip = f and DELETE or MAIL_RETURN
+            b:Show()
+        end
+    end
 end

@@ -83,6 +83,30 @@ function Postal_Select:PLAYER_INTERACTION_MANAGER_FRAME_HIDE(eventName, ...)
 	if paneType ==  Enum.PlayerInteractionType.MailInfo then Postal_Select:MAIL_CLOSED() end
 end
 
+local function IsInboxHooked(self)
+    if Postal.WOWBCClassic then
+        return self:IsHooked("InboxFrame_Update")
+    else
+        return self:IsHooked(InboxFrame, "Update")
+    end
+end
+
+local function HookInbox(self)
+    if Postal.WOWBCClassic then
+        self:RawHook("InboxFrame_Update", true)
+    else
+        self:RawHook(InboxFrame, "Update", "InboxFrame_Update", true)
+    end
+end
+
+local function UnhookInbox(self)
+    if Postal.WOWBCClassic then
+        self:Unhook("InboxFrame_Update")
+    else
+        self:Unhook(InboxFrame, "Update")
+    end
+end
+
 function Postal_Select:OnEnable()
 	--create the open button
 	if not openButton then
@@ -130,11 +154,12 @@ function Postal_Select:OnEnable()
 		end
 	end
 
-	self:RawHook("InboxFrame_Update", true)
+	HookInbox(self)
+	
 	if Postal.WOWBCClassic then
 		self:RegisterEvent("MAIL_SHOW")
 	else
-		Postal_Select:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW")
+		self:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW")
 	end
 
 	-- Don't show that silly "Not all of your mail could be delivered. Please delete some
@@ -152,8 +177,8 @@ end
 
 function Postal_Select:OnDisable()
 	self:Reset()
-	if self:IsHooked("InboxFrame_Update") then
-		self:Unhook("InboxFrame_Update")
+	if IsInboxHooked(self) then
+		UnhookInbox(self)
 	end
 	openButton:Hide()
 	returnButton:Hide()
@@ -261,8 +286,8 @@ function Postal_Select:HandleSelect(mode)
 
 	--protect the user from changing anything while were in process
 	Postal:DisableInbox(1)
-	if self:IsHooked("InboxFrame_Update") then
-		self:Unhook("InboxFrame_Update")
+	if IsInboxHooked(self) then
+		UnhookInbox(self)
 	end
 
 	for i = 1, 7 do
@@ -470,19 +495,24 @@ function Postal_Select:ProcessNext()
 	end
 end
 
-function Postal_Select:InboxFrame_Update()
-	self.hooks["InboxFrame_Update"]()
-	for i = 1, 7 do
-		local index = i + (InboxFrame.pageNum-1)*7
-		local CB = _G["PostalInboxCB"..i]
-		if index > GetInboxNumItems() then
-			CB:Hide()
-		else
-			CB:Show()
-			CB:SetChecked(selectedMail[index])
-			CB.text:SetText(index)
-		end
-	end
+function Postal_Select:InboxFrame_Update(...)
+    if Postal.WOWBCClassic then
+        self.hooks["InboxFrame_Update"](...)
+    else
+        self.hooks[InboxFrame]["Update"](InboxFrame)
+    end
+
+    for i = 1, 7 do
+        local index = i + (InboxFrame.pageNum - 1) * 7
+        local CB = _G["PostalInboxCB"..i]
+        if index > GetInboxNumItems() then
+            CB:Hide()
+        else
+            CB:Show()
+            CB:SetChecked(selectedMail[index])
+            CB.text:SetText(index)
+        end
+    end
 end
 
 function Postal_Select:MAIL_INBOX_UPDATE()
@@ -539,8 +569,9 @@ function Postal_Select:MAIL_INBOX_UPDATE()
 end
 
 function Postal_Select:Reset(event, ...)
-	if not self:IsHooked("InboxFrame_Update") then self:RawHook("InboxFrame_Update", true) end
-
+	if not IsInboxHooked(self) then
+		HookInbox(self)
+	end
 	updateFrame:Hide()
 	self:UnregisterEvent("UI_ERROR_MESSAGE")
 
